@@ -118,7 +118,7 @@ function ans(k){
 function handleBack(){if(view!=='home'){home();return true}return false}
 // ===== CẬP NHẬT BÀI HỌC TỪ GITHUB =====
 // Đổi TEN_GITHUB_CUA_BAN thành tên tài khoản GitHub của bạn (chỉ làm 1 lần)
-const REMOTE_URL="https://raw.githubusercontent.com/ChisKTV/EnglishWork/refs/heads/main/app/src/main/assets/lessons.js";
+const REMOTE_URL="https://raw.githubusercontent.com/ChisKTV/EnglishWork/refs/heads/main/lessons.json";
 function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;left:16px;right:16px;bottom:20px;background:#111;color:#fff;padding:12px;border-radius:10px;text-align:center;z-index:9';document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
 try{const c=JSON.parse(localStorage.getItem('ew_lessons'));if(Array.isArray(c)&&c.length)LESSONS=c}catch(e){}
 let manual=false;
