@@ -12,6 +12,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -29,6 +32,23 @@ class MainActivity : ComponentActivity() {
         fun speak(text: String, rate: Float) {
             tts?.setSpeechRate(rate)
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "u")
+        }
+
+        @JavascriptInterface
+        fun fetchRemote(url: String) {
+            Thread {
+                val res: String? = try {
+                    val c = URL(url).openConnection() as HttpURLConnection
+                    c.connectTimeout = 8000
+                    c.readTimeout = 8000
+                    c.useCaches = false
+                    if (c.responseCode == 200) c.inputStream.bufferedReader().use { it.readText() } else null
+                } catch (e: Exception) { null }
+                runOnUiThread {
+                    val arg = if (res == null) "null" else JSONObject.quote(res)
+                    web.evaluateJavascript("onRemote($arg)", null)
+                }
+            }.start()
         }
 
         @JavascriptInterface

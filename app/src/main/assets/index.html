@@ -47,7 +47,8 @@ function home(){
   $('#app').innerHTML=`<h1>English@Work</h1><div class=mut>Đã thuộc ${d}/${t} câu</div>
   <div class=bar><i style="width:${t?d*100/t:0}%"></i></div>
   ${LESSONS.map((L,i)=>{const[a,b]=prog(L);return`<div class=card onclick="openLesson(${i})"><b>${L.icon||'📘'} ${L.title}</b><div class=mut>${L.desc||''}</div><div class=mut>${a}/${b} câu</div></div>`}).join('')}
-  <button class=btn onclick="startQuiz(-1)">🧠 Ôn tập tổng hợp</button>`;
+  <button class=btn onclick="startQuiz(-1)">🧠 Ôn tập tổng hợp</button>
+  <button class=opt onclick="checkUpdate(true)">🔄 Kiểm tra bài học mới</button>`;
   scrollTo(0,0);
 }
 function openLesson(i){
@@ -115,5 +116,29 @@ function ans(k){
   $('#nx').innerHTML=`<button class=btn onclick="quiz.n++;showQ()">Tiếp →</button>`;
 }
 function handleBack(){if(view!=='home'){home();return true}return false}
-home();
+// ===== CẬP NHẬT BÀI HỌC TỪ GITHUB =====
+// Đổi TEN_GITHUB_CUA_BAN thành tên tài khoản GitHub của bạn (chỉ làm 1 lần)
+const REMOTE_URL="https://raw.githubusercontent.com/TEN_GITHUB_CUA_BAN/EnglishWork/main/lessons.json";
+function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;left:16px;right:16px;bottom:20px;background:#111;color:#fff;padding:12px;border-radius:10px;text-align:center;z-index:9';document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
+try{const c=JSON.parse(localStorage.getItem('ew_lessons'));if(Array.isArray(c)&&c.length)LESSONS=c}catch(e){}
+let manual=false;
+function checkUpdate(m){
+  manual=!!m;
+  if(!window.Android){if(m)toast('Chỉ chạy trên app Android');return}
+  if(REMOTE_URL.includes('TEN_GITHUB')){if(m)toast('Chưa cài địa chỉ cập nhật');return}
+  if(m)toast('Đang kiểm tra...');
+  Android.fetchRemote(REMOTE_URL+'?t='+Date.now());
+}
+function onRemote(txt){
+  if(!txt){if(manual)toast('Không tải được. Kiểm tra mạng nhé.');return}
+  let d;
+  try{d=JSON.parse(txt);if(!Array.isArray(d)||!d.length||!d.every(l=>l.title&&Array.isArray(l.phrases)))throw 0}
+  catch(e){toast('File bài học bị lỗi, app giữ bản cũ');return}
+  const s=JSON.stringify(d);
+  if(s===JSON.stringify(LESSONS)){if(manual)toast('Bạn đang dùng bài mới nhất ✓');return}
+  LESSONS=d;try{localStorage.setItem('ew_lessons',s)}catch(e){}
+  toast('Đã cập nhật bài học mới 🎉');
+  if(view==='home')home();
+}
+home();checkUpdate(false);
 </script></body></html>

@@ -1,7 +1,7 @@
 // ===== DỮ LIỆU BÀI HỌC =====
 // Thêm câu mới: copy 1 dòng { en, pron, vi } rồi sửa. Nhớ dấu phẩy giữa các dòng.
 // en = tiếng Anh | pron = cách đọc bồi | vi = nghĩa tiếng Việt
-const LESSONS = [
+let LESSONS = [
   { title: "Chào hỏi", icon: "👋", desc: "Những câu đầu tiên mỗi ngày", phrases: [
     { en: "Hello.", pron: "hê-lô", vi: "Xin chào." },
     { en: "Good morning.", pron: "gút mo-ning", vi: "Chào buổi sáng." },
