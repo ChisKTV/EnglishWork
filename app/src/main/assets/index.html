@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English@Work</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1d2433;--mut:#6b7280;--pri:#2563eb;--ok:#16a34a;--bad:#dc2626;--bd:#e5e7eb}
+@media(prefers-color-scheme:dark){:root{--bg:#10131a;--card:#1a1f2b;--tx:#e8ebf2;--mut:#9aa3b5;--bd:#2a3142}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;padding:16px;padding-bottom:40px}
+h1{margin:4px 0}h2{margin:0;font-size:20px}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0}
+.bar{height:8px;background:var(--bd);border-radius:8px;overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.en{font-size:20px;font-weight:600}
+.pr{color:var(--pri);margin:2px 0}
+.vi{color:var(--mut);margin-bottom:10px}
+.row{display:flex;gap:8px}
+.row button{flex:1;padding:12px;font-size:18px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+.row button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.res{margin-top:8px;font-size:14px}
+.btn,.opt{display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);text-align:left}
+.btn{background:var(--pri);color:#fff;text-align:center;border:0;font-weight:600}
+.opt.ok{background:var(--ok);color:#fff}.opt.bad{background:var(--bad);color:#fff}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.back{font-size:20px;border:0;background:var(--card);color:var(--tx);border-radius:10px;padding:8px 14px}
+.big{font-size:22px;padding:18px;width:100%;border:0;border-radius:12px;background:var(--pri);color:#fff;margin:8px 0}
+</style></head><body>
+<div id="app"></div>
+<script src="lessons.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let state={done:{}};try{state=JSON.parse(localStorage.getItem('ew'))||state}catch(e){}
+const save=()=>{try{localStorage.setItem('ew',JSON.stringify(state))}catch(e){}};
+const key=p=>p.en;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function say(t,r){
+  if(window.Android)Android.speak(t,r||1);
+  else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=r||1;speechSynthesis.speak(u)}
+}
+let view='home',tgt=null,quiz=null;
+function prog(L){return[L.phrases.filter(p=>state.done[key(p)]).length,L.phrases.length]}
+
+function home(){
+  view='home';let t=0,d=0;
+  LESSONS.forEach(L=>{const[a,b]=prog(L);d+=a;t+=b});
+  $('#app').innerHTML=`<h1>English@Work</h1><div class=mut>Đã thuộc ${d}/${t} câu</div>
+  <div class=bar><i style="width:${t?d*100/t:0}%"></i></div>
+  ${LESSONS.map((L,i)=>{const[a,b]=prog(L);return`<div class=card onclick="openLesson(${i})"><b>${L.icon||'📘'} ${L.title}</b><div class=mut>${L.desc||''}</div><div class=mut>${a}/${b} câu</div></div>`}).join('')}
+  <button class=btn onclick="startQuiz(-1)">🧠 Ôn tập tổng hợp</button>`;
+  scrollTo(0,0);
+}
+function openLesson(i){
+  view='lesson';const L=LESSONS[i];
+  $('#app').innerHTML=`<div class=top><button class=back onclick="home()">←</button><h2>${L.title}</h2></div>
+  <div class=mut>🔊 nghe · 🐢 nghe chậm · 🎤 nói thử · ✓ đã thuộc</div>
+  ${L.phrases.map((p,j)=>`<div class=card><div class=en>${p.en}</div><div class=pr>/ ${p.pron} /</div><div class=vi>${p.vi}</div>
+  <div class=row>
+  <button onclick="say(LESSONS[${i}].phrases[${j}].en,1)">🔊</button>
+  <button onclick="say(LESSONS[${i}].phrases[${j}].en,0.5)">🐢</button>
+  <button onclick="speak(${i},${j})">🎤</button>
+  <button id=d${j} class="${state.done[key(p)]?'on':''}" onclick="toggle(${i},${j})">✓</button></div>
+  <div class=res id=r${j}></div></div>`).join('')}
+  <button class=btn onclick="startQuiz(${i})">🧠 Kiểm tra bài này</button>`;
+  scrollTo(0,0);
+}
+function toggle(i,j){
+  const k=key(LESSONS[i].phrases[j]);
+  if(state.done[k])delete state.done[k];else state.done[k]=1;
+  save();$('#d'+j).classList.toggle('on',!!state.done[k]);
+}
+function speak(i,j){
+  tgt={i,j};
+  if(window.Android){$('#r'+j).textContent='Đang nghe bạn nói...';Android.listen()}
+  else $('#r'+j).textContent='Chức năng nói chỉ chạy trên app Android.';
+}
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9' ]/g,'').split(/\s+/).filter(Boolean);
+function onSpeech(arr){
+  if(!tgt)return;const el=$('#r'+tgt.j);if(!el)return;
+  if(!arr.length){el.textContent='Không nghe được, thử lại nhé.';return}
+  const t=norm(LESSONS[tgt.i].phrases[tgt.j].en);let best=-1,bh='';
+  arr.forEach(h=>{const w=norm(h);const s=t.filter(x=>w.includes(x)).length/t.length;if(s>best){best=s;bh=h}});
+  const pct=Math.round(best*100),good=pct>=80;
+  el.innerHTML=`Bạn nói: “${bh}”<br><b style="color:var(${good?'--ok':'--bad'})">${pct}% — ${good?'Tốt lắm! 🎉':'Nghe lại rồi thử lần nữa nhé'}</b>`;
+}
+
+function startQuiz(i){
+  const pool=i<0?LESSONS.flatMap(L=>L.phrases):LESSONS[i].phrases;
+  if(pool.length<4){alert('Cần ít nhất 4 câu để kiểm tra');return}
+  quiz={pool,qs:shuffle(pool).slice(0,10).map(p=>({p,t:Math.random()<.5?'vi2en':'listen'})),n:0,s:0,back:i};
+  showQ();
+}
+function showQ(){
+  view='quiz';
+  if(quiz.n>=quiz.qs.length){
+    $('#app').innerHTML=`<h1>Kết quả</h1><div class=card><div class=en>${quiz.s}/${quiz.qs.length} câu đúng</div>
+    <div class=mut>${quiz.s>=quiz.qs.length*0.8?'Rất tốt! Tiếp tục nhé 🎉':'Hãy nghe lại các câu và thử lần nữa.'}</div></div>
+    <button class=btn onclick="startQuiz(${quiz.back})">Làm lại</button>
+    <button class=opt onclick="home()">Về trang chủ</button>`;return;
+  }
+  const q=quiz.qs[quiz.n],listen=q.t==='listen';
+  quiz.cur=q;
+  quiz.opts=shuffle([q.p,...shuffle(quiz.pool.filter(x=>x!==q.p)).slice(0,3)]);
+  $('#app').innerHTML=`<div class=top><button class=back onclick="home()">←</button><h2>Câu ${quiz.n+1}/${quiz.qs.length}</h2></div>
+  <div class=card>${listen?`<button class=big onclick="say(quiz.cur.p.en,1)">🔊 Nghe lại</button><div>Câu này nghĩa là gì?</div>`
+  :`<div class=en>${q.p.vi}</div><div class=mut>Chọn câu tiếng Anh đúng</div>`}</div>
+  ${quiz.opts.map((o,k)=>`<button class=opt id=o${k} onclick="ans(${k})">${listen?o.vi:o.en}</button>`).join('')}
+  <div id=nx></div>`;
+  if(listen)setTimeout(()=>say(q.p.en,1),300);
+}
+function ans(k){
+  const ok=quiz.opts[k]===quiz.cur.p;if(ok)quiz.s++;
+  quiz.opts.forEach((o,j)=>{const b=$('#o'+j);b.disabled=true;if(o===quiz.cur.p)b.classList.add('ok');else if(j===k)b.classList.add('bad')});
+  say(quiz.cur.p.en,1);
+  $('#nx').innerHTML=`<button class=btn onclick="quiz.n++;showQ()">Tiếp →</button>`;
+}
+function handleBack(){if(view!=='home'){home();return true}return false}
+home();
+</script></body></html>
